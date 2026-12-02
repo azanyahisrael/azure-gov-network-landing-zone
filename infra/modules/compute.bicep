@@ -130,7 +130,7 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(1, 
   tags: tags
   properties: {
     hardwareProfile: {
-      // Cheapest current x64 burstable size (2 vCPU, 1 GiB).
+      // Cheapest current x64 burstable size (2 vCPU, 1 GiB). bootstrap.ps1 requests its quota.
       vmSize: 'Standard_B2ats_v2'
     }
     osProfile: {

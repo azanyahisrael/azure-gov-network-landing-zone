@@ -71,6 +71,7 @@ az login
 Deploy prints the URLs and storage account names used in the tests below.
 
 - Switches are not remembered: pass every costly part you still want on, for example `deploy.ps1 -Vpn -AppGateway`. A run without `-Vpn` turns gateway transit off while the gateway keeps billing.
+- Bootstrap also requests 4 vCPUs of Basv2 quota (new subscriptions start at 0). If deploy fails with a quota error, wait for it: `az vm list-usage -l eastus --query "[?name.value=='standardBasv2Family']"`.
 - Deploy from one computer, or copy `~\.ssh\azlab_ed25519*` to the other one first. A VM's SSH key cannot change after creation.
 
 ## Cost (East US list prices, approximate)
