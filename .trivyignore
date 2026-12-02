@@ -1,0 +1,10 @@
+# TLS1_2 and default Deny are set, but inside union() which Trivy can't evaluate
+AZU-0011
+AZU-0012
+AZU-0059
+# lab storage accounts hold no data: no soft delete, LRS, single encryption
+AZU-0056
+AZU-0058
+AZU-0061
+# public web tier, the Standard LB keeps the client IP so the NSG has to allow Internet on 80
+AZU-0047

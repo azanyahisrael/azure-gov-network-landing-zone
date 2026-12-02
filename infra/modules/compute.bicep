@@ -132,7 +132,8 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(1, 
     osProfile: {
       computerName: 'web${i}'
       adminUsername: adminUsername
-      customData: base64(cloudInit)
+      // customData can't change after creation, so a CRLF checkout would break redeploys
+      customData: base64(replace(cloudInit, '\r', ''))
       linuxConfiguration: {
         disablePasswordAuthentication: true
         ssh: {
@@ -171,6 +172,10 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(1, 
           }
         }
       ]
+    }
+    // needs the EncryptionAtHost feature registered (bootstrap.ps1)
+    securityProfile: {
+      encryptionAtHost: true
     }
     diagnosticsProfile: {
       bootDiagnostics: {

@@ -27,4 +27,13 @@ $subId = $alias.properties.subscriptionId
 # new sub isn't in the CLI cache yet and the next command checks it
 Invoke-Az account list --refresh --output none
 Invoke-Az account management-group subscription add --name $Lab.MgName --subscription $subId --output none
+
+# the VMs use encryption at host, and the provider has to be re-registered to pick up the feature
+Invoke-Az account set --subscription $subId
+Invoke-Az feature register --namespace Microsoft.Compute --name EncryptionAtHost --output none
+foreach ($try in 1..30) {
+    if ((Invoke-Az feature show --namespace Microsoft.Compute --name EncryptionAtHost --query properties.state --output tsv) -eq 'Registered') { break }
+    Start-Sleep -Seconds 10
+}
+Invoke-Az provider register --namespace Microsoft.Compute --wait
 Write-Output "Subscription $($Lab.Subscription) is in $($Lab.MgName). Next: .\scripts\deploy.ps1"

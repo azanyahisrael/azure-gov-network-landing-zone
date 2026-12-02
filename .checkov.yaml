@@ -1,0 +1,15 @@
+skip-check:
+  # TLS1_2 and default Deny are set, but inside union() which Checkov can't evaluate
+  - CKV_AZURE_44
+  - CKV_AZURE_35
+  # bypass None is the point of the service endpoint test
+  - CKV_AZURE_36
+  # names come from uniqueString()
+  - CKV_AZURE_43
+  # LRS on purpose, the accounts hold no data
+  - CKV_AZURE_206
+  # Linux VMs with no extensions, these rules misfire on them
+  - CKV_AZURE_50
+  - CKV_AZURE_151
+  # SLSA rule for build pipelines, cost-guard builds nothing
+  - CKV_GHA_7

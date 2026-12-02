@@ -1,0 +1,42 @@
+name: scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      TRIVY_VERSION: 0.77.0
+    steps:
+      - uses: actions/checkout@v4
+
+      # Checkov's Bicep parser misses newer syntax and Trivy can't read Bicep, so both scan compiled ARM
+      - name: Build ARM templates
+        run: |
+          mkdir "$RUNNER_TEMP/arm"
+          for f in infra/modules/*.bicep; do az bicep build --file "$f" --outfile "$RUNNER_TEMP/arm/$(basename "$f" .bicep).json"; done
+
+      - name: Checkov
+        run: |
+          pipx install checkov==3.4.14
+          checkov -d "$RUNNER_TEMP/arm" --framework arm --compact --quiet
+          checkov -d . --framework github_actions secrets --compact --quiet
+
+      - name: Trivy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release download "v$TRIVY_VERSION" --repo aquasecurity/trivy \
+            --pattern "trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" --pattern "trivy_${TRIVY_VERSION}_checksums.txt"
+          sha256sum --check --ignore-missing "trivy_${TRIVY_VERSION}_checksums.txt"
+          tar -xzf "trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" trivy
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/trivy" config --exit-code 1 --misconfig-scanners azure-arm --ignorefile .trivyignore "$RUNNER_TEMP/arm"
+          "$RUNNER_TEMP/trivy" fs --exit-code 1 --scanners secret .
