@@ -1,0 +1,9 @@
+# Normalize text files and store them with LF line endings
+* text=auto eol=lf
+
+*.ps1  text eol=lf
+
+# Binary files: never touch them
+*.png  binary
+*.pfx  binary
+*.zip  binary

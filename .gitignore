@@ -1,0 +1,17 @@
+# Compiled ARM templates from `az bicep build`
+infra/**/*.json
+
+# --- Secrets and keys ---
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+azlab_ed25519*
+
+# --- OS / editor ---
+Thumbs.db
+.DS_Store
+.vscode/
