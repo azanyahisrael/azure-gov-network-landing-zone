@@ -4,7 +4,7 @@ Hub-spoke network on Azure: VNet peering with gateway transit, VPN Gateway (P2S)
 
 ## Why I built this
 
-A reference build of the network patterns that sit in front of a typical Azure workload, done end to end in code: global routing and WAF at the edge, L4 and L7 load balancing, remote access through a gateway-transit hub, and private access to PaaS. It is isolated in its own management group and subscription, every resource sends logs to one Log Analytics workspace, and a nightly GitHub Actions job (OIDC, no stored credentials) removes anything billed by the hour. Idle, the whole lab costs about a dollar a day.
+A reference build of the network patterns that sit in front of a typical Azure workload, done end to end in code: Front Door and WAF at the edge, a load balancer and App Gateway in front of the web servers, VPN access through the hub, and private access to storage. It is isolated in its own management group and subscription, every resource sends logs to one Log Analytics workspace, and a nightly GitHub Actions job (OIDC, no stored credentials) removes anything billed by the hour. Idle, the whole lab costs about a dollar a day.
 
 ## What broke
 
