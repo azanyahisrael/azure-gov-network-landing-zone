@@ -93,11 +93,16 @@ az network vnet-gateway vpn-client generate -g rg-azlab-core-eastus -n vgw-azlab
 ssh -i $HOME\.ssh\azlab_ed25519 azureuser@10.20.1.4
 ```
 
-<!--
 ## Why I built this
-(write this yourself)
+
+I'd used most of these services one at a time but never had them wired together in one network. I wanted something I could deploy, break, fix and tear down without worrying about the bill, so it lives in its own subscription with a $20 budget and anything billed by the hour gets removed every night.
 
 ## What broke
-(write this yourself: B-series quota refused twice, picking a size that is offered AND has quota,
-NVMe-only v6 sizes, CLI cache after creating the subscription, PS 5.1 quoting)
--->
+
+- New pay-as-you-go subscriptions get 0 B-series quota. The automatic increase came back `QuotaNotAvailableForResource`, and B1s was `NotAvailableForSubscription` in every region I tried.
+- My next pick, D2ls_v5, was offered in East US but still failed with `QuotaExceeded`. Offered and has quota are two separate checks. I compared `az vm list-skus` against `az vm list-usage`, priced what was left with the Retail Prices API, and D2als_v6 was the cheapest 2 vCPU size that passed both.
+- v6 sizes only support NVMe disks, so the template sets `diskControllerType: 'NVMe'`.
+- bootstrap creates the subscription and then moves it into the management group, but the move said the subscription didn't exist. The CLI just hadn't seen it yet. `az account list --refresh` before the move fixed it.
+- The first deploy failed because `Microsoft.Compute` wasn't registered on the new subscription.
+- Windows PowerShell 5.1 strips the quotes out of JSON passed inline to az. `Invoke-AzRest` in `common.ps1` writes the body to a temp file and passes `@file` instead.
+- The first cost-guard run failed to log in with `AADSTS700213`. New GitHub repos put the owner and repo IDs in the OIDC token subject (`repo:owner@id/name@id:ref:...`), so a federated credential set to `repo:owner/name:ref:...` never matches. `setup-github-oidc.ps1` now reads the prefix from GitHub's API instead of building it.
