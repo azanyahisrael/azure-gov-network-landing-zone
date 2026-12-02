@@ -20,7 +20,8 @@ Invoke-AzRest -Method put -Url $jobUrl -Body @{
 } | Out-Null
 
 $status = $null
-foreach ($try in 1..60) {
+# Automation can queue a job for 15+ minutes before it starts, wait up to 40
+foreach ($try in 1..240) {
     $status = (Invoke-AzRest -Method get -Url $jobUrl | ConvertFrom-Json).properties.status
     if ($status -in 'Completed', 'Failed', 'Stopped', 'Suspended') { break }
     Start-Sleep -Seconds 10
