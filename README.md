@@ -1,13 +1,27 @@
 # azure-gov-network-landing-zone
 
-Hub-spoke network on Azure that I use to practice: VNet peering, VPN Gateway (P2S), Standard Load Balancer, App Gateway with WAF, Front Door, Traffic Manager, private vs service endpoints, Log Analytics and an Automation runbook. Infra is Bicep, everything around it is PowerShell and the az CLI. It runs in its own management group and subscription.
+Hub-spoke network on Azure: VNet peering with gateway transit, VPN Gateway (P2S), Standard Load Balancer, App Gateway with WAF, Front Door, Traffic Manager, private and service endpoints, Log Analytics and an Automation runbook. Infra is Bicep, everything around it is PowerShell and the az CLI.
+
+## Why I built this
+
+A reference build of the network patterns that sit in front of a typical Azure workload, done end to end in code: global routing and WAF at the edge, L4 and L7 load balancing, remote access through a gateway-transit hub, and private access to PaaS. It is isolated in its own management group and subscription, every resource sends logs to one Log Analytics workspace, and a nightly GitHub Actions job (OIDC, no stored credentials) removes anything billed by the hour. Idle, the whole lab costs about a dollar a day.
+
+## What broke
+
+- New pay-as-you-go subscriptions get 0 B-series quota. The automatic increase came back `QuotaNotAvailableForResource`, and B1s was `NotAvailableForSubscription` in every region I tried.
+- My next pick, D2ls_v5, was offered in East US but still failed with `QuotaExceeded`. Offered and has quota are two separate checks. I compared `az vm list-skus` against `az vm list-usage`, priced what was left with the Retail Prices API, and D2als_v6 was the cheapest 2 vCPU size that passed both.
+- v6 sizes only support NVMe disks, so the template sets `diskControllerType: 'NVMe'`.
+- bootstrap creates the subscription and then moves it into the management group, but the move said the subscription didn't exist. The CLI just hadn't seen it yet. `az account list --refresh` before the move fixed it.
+- The first deploy failed because `Microsoft.Compute` wasn't registered on the new subscription. bootstrap registers it now, along with the EncryptionAtHost feature the VMs use.
+- Windows PowerShell 5.1 strips the quotes out of JSON passed inline to az. `Invoke-AzRest` in `common.ps1` writes the body to a temp file and passes `@file` instead.
+- The first cost-guard run failed to log in with `AADSTS700213`. New GitHub repos put the owner and repo IDs in the OIDC token subject (`repo:owner@id/name@id:ref:...`), so a federated credential set to `repo:owner/name:ref:...` never matches. `setup-github-oidc.ps1` now reads the prefix from GitHub's API instead of building it.
 
 ```
 infra/main.bicep      resource groups, budget, activity log, wires the modules together
 infra/modules/        network, peering, compute, storage, vpn, appgw, frontdoor, trafficmanager, monitoring
 scripts/              bootstrap, deploy, teardown, invoke-runbook, setup-github-oidc
 runbooks/             start/stop all VMs in a resource group (managed identity)
-.github/workflows/    cost-guard: nightly cleanup of anything billed by the hour
+.github/workflows/    cost-guard: nightly cleanup of anything billed by the hour. scan: Checkov and Trivy on every push
 ```
 
 ```mermaid
@@ -49,6 +63,7 @@ Notes:
 - Switches aren't remembered. Running deploy without `-Vpn` while the gateway exists turns gateway transit off but the gateway keeps billing.
 - The VMs are `Standard_D2als_v6`. New pay-as-you-go subs get 0 B-series quota and the automatic increase was refused (`QuotaNotAvailableForResource`).
 - The SSH key is created on first deploy at `~\.ssh\azlab_ed25519`. A VM's key can't change after creation, so deploy from one machine.
+- scan skips are in `.checkov.yaml` and `.trivyignore`, each with the reason.
 - cost-guard needs `scripts\setup-github-oidc.ps1 -Repo <owner/name>` once. It runs at 23:00 Eastern and can be started from the Actions tab (`all` deletes everything).
 
 ## Cost (East US)
@@ -92,17 +107,3 @@ az network traffic-manager endpoint update -g rg-azlab-core-eastus --profile-nam
 az network vnet-gateway vpn-client generate -g rg-azlab-core-eastus -n vgw-azlab-hub-eastus -o tsv
 ssh -i $HOME\.ssh\azlab_ed25519 azureuser@10.20.1.4
 ```
-
-## Why I built this
-
-I'd used most of these services one at a time but never had them wired together in one network. I wanted something I could deploy, break, fix and tear down without worrying about the bill, so it lives in its own subscription with a $20 budget and anything billed by the hour gets removed every night.
-
-## What broke
-
-- New pay-as-you-go subscriptions get 0 B-series quota. The automatic increase came back `QuotaNotAvailableForResource`, and B1s was `NotAvailableForSubscription` in every region I tried.
-- My next pick, D2ls_v5, was offered in East US but still failed with `QuotaExceeded`. Offered and has quota are two separate checks. I compared `az vm list-skus` against `az vm list-usage`, priced what was left with the Retail Prices API, and D2als_v6 was the cheapest 2 vCPU size that passed both.
-- v6 sizes only support NVMe disks, so the template sets `diskControllerType: 'NVMe'`.
-- bootstrap creates the subscription and then moves it into the management group, but the move said the subscription didn't exist. The CLI just hadn't seen it yet. `az account list --refresh` before the move fixed it.
-- The first deploy failed because `Microsoft.Compute` wasn't registered on the new subscription.
-- Windows PowerShell 5.1 strips the quotes out of JSON passed inline to az. `Invoke-AzRest` in `common.ps1` writes the body to a temp file and passes `@file` instead.
-- The first cost-guard run failed to log in with `AADSTS700213`. New GitHub repos put the owner and repo IDs in the OIDC token subject (`repo:owner@id/name@id:ref:...`), so a federated credential set to `repo:owner/name:ref:...` never matches. `setup-github-oidc.ps1` now reads the prefix from GitHub's API instead of building it.
