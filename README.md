@@ -70,6 +70,9 @@ az login
 
 Deploy prints the URLs and storage account names used in the tests below.
 
+- Switches are not remembered: pass every costly part you still want on, for example `deploy.ps1 -Vpn -AppGateway`. A run without `-Vpn` turns gateway transit off while the gateway keeps billing.
+- Deploy from one computer, or copy `~\.ssh\azlab_ed25519*` to the other one first. A VM's SSH key cannot change after creation.
+
 ## Cost (East US list prices, approximate)
 
 | Part | Rate | Notes |
@@ -84,8 +87,8 @@ Guardrails: budget alerts at 50% and 80% actual and 100% forecast of $20, VM aut
 ## Prove each piece works
 
 ```powershell
-# Load Balancer: responses alternate between web1 and web2
-1..6 | ForEach-Object { (Invoke-WebRequest <loadBalancerUrl> -UseBasicParsing).Content }
+# Load Balancer: both web1 and web2 show up (new connection per call; the LB hashes, it does not take turns)
+1..6 | ForEach-Object { (Invoke-WebRequest <loadBalancerUrl> -UseBasicParsing -DisableKeepAlive).Content }
 
 # NSG and routes actually applied to a NIC (VM must be running)
 az network nic list-effective-nsg -g rg-azlab-core-eastus -n nic-azlab-web1-eastus
@@ -99,9 +102,10 @@ Resolve-DnsName <privateEndpointStorage>.blob.core.windows.net
 curl.exe -s "https://<serviceEndpointStorage>.blob.core.windows.net/?comp=list"
 az vm run-command invoke -g rg-azlab-core-eastus -n vm-azlab-web1-eastus --command-id RunShellScript --scripts "curl -s 'https://<serviceEndpointStorage>.blob.core.windows.net/?comp=list'"
 
-# WAF (App Gateway or Front Door URL): both return 403
+# WAF: managed rules (XSS) are App Gateway only; Front Door Standard has custom rules only, so it returns 200 here
 curl.exe -s -o NUL -w "%{http_code}" "<appGatewayUrl>/?q=<script>alert(1)</script>"
-curl.exe -s -o NUL -w "%{http_code}" -H "x-lab-block: 1" "<appGatewayUrl>"
+# Custom header rule: 403 on both App Gateway and Front Door
+curl.exe -s -o NUL -w "%{http_code}" -H "x-lab-block: 1" "<appGatewayUrl or frontDoorUrl>"
 
 # Traffic Manager: CNAME points at the LB; disable it and the answer moves to the App Gateway
 Resolve-DnsName <trafficManagerUrl host>

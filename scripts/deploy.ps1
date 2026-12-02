@@ -19,6 +19,9 @@ if (-not (Test-Path $keyPath)) {
 }
 
 $params = @(
+    # common.ps1 is the single source of the names; teardown and invoke-runbook rely on it.
+    "project=$($Lab.Project)"
+    "location=$($Lab.Location)"
     "sshPublicKey=$((Get-Content "$keyPath.pub" -Raw).Trim())"
     "deployVpn=$("$Vpn".ToLower())"
     "deployAppGateway=$("$AppGateway".ToLower())"

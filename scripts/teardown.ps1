@@ -32,7 +32,7 @@ switch ($Component) {
             Invoke-Az group delete --name $rg --yes --no-wait
         }
         # The P2S certs are exportable; do not leave them in the user store after the lab is gone.
-        Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -In 'CN=azlab-p2s-root', 'CN=azlab-p2s-client' | Remove-Item
+        Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -In 'CN=azlab-p2s-root', 'CN=azlab-p2s-client' | Remove-Item -DeleteKey
     }
 }
 Write-Output "$Component removed. Run deploy.ps1 without that switch to keep the template in sync."
