@@ -15,6 +15,7 @@ A reference build of the network patterns that sit in front of a typical Azure w
 - The first deploy failed because `Microsoft.Compute` wasn't registered on the new subscription. bootstrap registers it now, along with the EncryptionAtHost feature the VMs use.
 - Windows PowerShell 5.1 strips the quotes out of JSON passed inline to az. `Invoke-AzRest` in `common.ps1` writes the body to a temp file and passes `@file` instead.
 - The first cost-guard run failed to log in with `AADSTS700213`. New GitHub repos put the owner and repo IDs in the OIDC token subject (`repo:owner@id/name@id:ref:...`), so a federated credential set to `repo:owner/name:ref:...` never matches. `setup-github-oidc.ps1` now reads the prefix from GitHub's API instead of building it.
+- A redeploy failed with `PropertyChangeNotAllowed` on `osProfile.customData`. Git for Windows ships with `core.autocrlf=true`, the working copy had come back with CRLF line endings, and the cloud-init text inside the template changed with it. Azure won't let a VM's customData change after creation. I converted the files back to LF, and the template now strips `` before encoding the cloud-init so the checkout can't matter.
 
 ```
 infra/main.bicep      resource groups, budget, activity log, wires the modules together
