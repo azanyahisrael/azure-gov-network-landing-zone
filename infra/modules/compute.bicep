@@ -130,8 +130,8 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(1, 
   tags: tags
   properties: {
     hardwareProfile: {
-      // Cheapest current x64 burstable size (2 vCPU, 1 GiB). bootstrap.ps1 requests its quota.
-      vmSize: 'Standard_B2ats_v2'
+      // Cheapest size with quota on a new subscription (B-series gets 0 and auto-increase is refused). 2 vCPU, 4 GiB.
+      vmSize: 'Standard_D2als_v6'
     }
     osProfile: {
       computerName: 'web${i}'
@@ -150,6 +150,8 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(1, 
       }
     }
     storageProfile: {
+      // v6 sizes only support NVMe disk controllers.
+      diskControllerType: 'NVMe'
       imageReference: {
         publisher: 'Canonical'
         offer: 'ubuntu-24_04-lts'

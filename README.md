@@ -71,14 +71,14 @@ az login
 Deploy prints the URLs and storage account names used in the tests below.
 
 - Switches are not remembered: pass every costly part you still want on, for example `deploy.ps1 -Vpn -AppGateway`. A run without `-Vpn` turns gateway transit off while the gateway keeps billing.
-- Bootstrap also requests 4 vCPUs of Basv2 quota (new subscriptions start at 0). If deploy fails with a quota error, wait for it: `az vm list-usage -l eastus --query "[?name.value=='standardBasv2Family']"`.
+- VM size is `Standard_D2als_v6`, not a B-series: new pay-as-you-go subscriptions get 0 B-series v2 quota, automatic increases are refused (`QuotaNotAvailableForResource`), and B1s is not offered. Stop the VMs when idle (`invoke-runbook.ps1 -Action Stop`); auto-shutdown runs at 19:00 Eastern.
 - Deploy from one computer, or copy `~\.ssh\azlab_ed25519*` to the other one first. A VM's SSH key cannot change after creation.
 
 ## Cost (East US list prices, approximate)
 
 | Part | Rate | Notes |
 |---|---|---|
-| Core | ~$1.60/day | 2 B2ats_v2 VMs, Standard LB, public IP, private endpoint, DNS zone. ~$1.10/day with VMs stopped |
+| Core | ~$1.10/day + $0.16/hr while VMs run | Standard LB, public IP, private endpoint, DNS zone, disks. 2 D2als_v6 VMs at $0.08/hr each (~$3.90/day if never stopped) |
 | `-Vpn` | ~$0.19/hr | VpnGw1AZ |
 | `-AppGateway` | ~$0.45/hr | WAF_v2 fixed charge, autoscale min 0 |
 | `-FrontDoor` | ~$35/month prorated | Standard tier + requests |

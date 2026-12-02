@@ -33,11 +33,4 @@ $subId = $alias.properties.subscriptionId
 # A new subscription is missing from the CLI cache until it refreshes, and the next command checks that cache.
 Invoke-Az account list --refresh --output none
 Invoke-Az account management-group subscription add --name $Lab.MgName --subscription $subId --output none
-
-# New subscriptions start with 0 vCPUs for the Basv2 family the VMs use. 4 = two 2-vCPU VMs; small
-# requests like this are normally approved automatically within minutes.
-Invoke-Az provider register --namespace Microsoft.Quota --subscription $subId --wait
-Invoke-AzRest -Method put -Url "https://management.azure.com/subscriptions/$subId/providers/Microsoft.Compute/locations/$($Lab.Location)/providers/Microsoft.Quota/quotas/standardBasv2Family?api-version=2023-02-01" -Body @{
-    properties = @{ limit = @{ limitObjectType = 'LimitValue'; value = 4 }; name = @{ value = 'standardBasv2Family' } }
-} | Out-Null
 Write-Output "Subscription $($Lab.Subscription) is in $($Lab.MgName). Next: .\scripts\deploy.ps1"

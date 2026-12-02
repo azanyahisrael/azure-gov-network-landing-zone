@@ -1,0 +1,46 @@
+name: cost-guard
+
+# Turns off everything that bills by the hour. Runs every night, or on demand from the Actions tab.
+on:
+  schedule:
+    - cron: '0 4 * * *' # 04:00 UTC = 23:00 Eastern (EST)
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'costly: remove VPN, App Gateway, Front Door and stop the VMs. all: delete every lab resource group.'
+        type: choice
+        options: [costly, all]
+        default: costly
+
+permissions:
+  id-token: write # OIDC token for azure/login: no Azure secret is stored in GitHub
+  contents: read
+
+concurrency: cost-guard
+
+jobs:
+  guard:
+    # The scripts use Windows paths and the Cert: drive; Actions minutes are free for public repos.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Scheduled runs have no inputs, so anything other than 'all' means costly.
+      - name: Remove costly parts and stop the VMs
+        if: inputs.scope != 'all'
+        shell: pwsh
+        run: |
+          foreach ($c in 'Vpn', 'AppGateway', 'FrontDoor') { ./scripts/teardown.ps1 -Component $c }
+          . ./scripts/common.ps1
+          if ((Invoke-Az group exists --name $Lab.CoreRg) -eq 'true') { ./scripts/invoke-runbook.ps1 -Action Stop }
+
+      - name: Delete the whole lab
+        if: inputs.scope == 'all'
+        shell: pwsh
+        run: ./scripts/teardown.ps1 -Component All
