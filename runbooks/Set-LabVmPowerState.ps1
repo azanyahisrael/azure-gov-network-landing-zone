@@ -9,7 +9,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# No stored credentials: the token comes from the Automation account's system-assigned identity.
 Connect-AzAccount -Identity | Out-Null
 
 $vms = Get-AzVM -ResourceGroupName $ResourceGroupName
@@ -21,7 +20,6 @@ foreach ($vm in $vms) {
         Start-AzVM -ResourceGroupName $ResourceGroupName -Name $vm.Name -NoWait | Out-Null
     }
     else {
-        # Stop-AzVM deallocates by default, which is what stops compute billing.
         Stop-AzVM -ResourceGroupName $ResourceGroupName -Name $vm.Name -Force -NoWait | Out-Null
     }
 }

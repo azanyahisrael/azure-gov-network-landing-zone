@@ -1,4 +1,3 @@
-// Two nginx VMs behind a public Standard Load Balancer (layer 4). No public IPs on the VMs.
 param project string
 param location string
 param tags object
@@ -11,7 +10,6 @@ var vmCount = 2
 var lbName = 'lbe-${project}-web-${location}'
 var lbId = resourceId('Microsoft.Network/loadBalancers', lbName)
 
-// Each VM serves its own hostname, so refreshing the LB URL shows the traffic being spread.
 var cloudInit = '''
 #cloud-config
 package_update: true
@@ -31,7 +29,6 @@ resource pip 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
   zones: ['1', '2', '3']
   properties: {
     publicIPAllocationMethod: 'Static'
-    // A DNS name is required for Traffic Manager and Front Door to target this IP.
     dnsSettings: {
       domainNameLabel: '${project}-web-${uniqueString(resourceGroup().id)}'
     }
@@ -81,12 +78,11 @@ resource lb 'Microsoft.Network/loadBalancers@2024-05-01' = {
           frontendPort: 80
           backendPort: 80
           idleTimeoutInMinutes: 4
-          // Outbound SNAT comes from the explicit outbound rule below instead.
           disableOutboundSnat: true
         }
       }
     ]
-    // The subnet is private (no default outbound), so this is how the VMs reach apt mirrors.
+    // no default outbound on the subnet, VMs need this for apt
     outboundRules: [
       {
         name: 'outbound-web'
@@ -130,7 +126,7 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(1, 
   tags: tags
   properties: {
     hardwareProfile: {
-      // Cheapest size with quota on a new subscription (B-series gets 0 and auto-increase is refused). 2 vCPU, 4 GiB.
+      // B-series quota is 0 on new subs and increases get refused
       vmSize: 'Standard_D2als_v6'
     }
     osProfile: {
@@ -150,7 +146,7 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(1, 
       }
     }
     storageProfile: {
-      // v6 sizes only support NVMe disk controllers.
+      // v6 sizes are NVMe only
       diskControllerType: 'NVMe'
       imageReference: {
         publisher: 'Canonical'
@@ -176,7 +172,6 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(1, 
         }
       ]
     }
-    // Managed boot diagnostics: enables serial console when a VM has no public IP.
     diagnosticsProfile: {
       bootDiagnostics: {
         enabled: true
@@ -185,7 +180,6 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(1, 
   }
 }]
 
-// Safety net if you forget to stop the VMs: deallocate every evening.
 resource shutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = [for i in range(1, vmCount): {
   name: 'shutdown-computevm-vm-${project}-web${i}-${location}'
   location: location
@@ -204,7 +198,6 @@ resource shutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = [for i in range(
   }
 }]
 
-// The LB has no log categories worth keeping here; metrics show probe health and SNAT usage.
 resource lbDiag 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   scope: lb
   name: 'diag-to-law'

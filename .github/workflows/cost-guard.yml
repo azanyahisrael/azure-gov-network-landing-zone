@@ -1,6 +1,5 @@
 name: cost-guard
 
-# Turns off everything that bills by the hour. Runs every night, or on demand from the Actions tab.
 on:
   schedule:
     - cron: '0 4 * * *' # 04:00 UTC = 23:00 Eastern (EST)
@@ -13,14 +12,14 @@ on:
         default: costly
 
 permissions:
-  id-token: write # OIDC token for azure/login: no Azure secret is stored in GitHub
+  id-token: write # azure/login uses OIDC
   contents: read
 
 concurrency: cost-guard
 
 jobs:
   guard:
-    # The scripts use Windows paths and the Cert: drive; Actions minutes are free for public repos.
+    # scripts use Windows paths
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +30,7 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # Scheduled runs have no inputs, so anything other than 'all' means costly.
+      # scheduled runs have no inputs
       - name: Remove costly parts and stop the VMs
         if: inputs.scope != 'all'
         shell: pwsh

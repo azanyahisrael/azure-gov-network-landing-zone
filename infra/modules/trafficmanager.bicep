@@ -1,4 +1,3 @@
-// DNS-level global routing: answers with the endpoint to use, never sees the traffic itself.
 import { allLogsTo } from '../shared.bicep'
 
 param project string
@@ -22,7 +21,7 @@ var lbEndpoint = [
   }
 ]
 
-// External, not Azure, endpoint: deleting the App Gateway then only degrades it, which is the failover demo.
+// external endpoint: deleting the appgw just marks it degraded
 var appGwEndpoint = empty(appGwFqdn) ? [] : [
   {
     name: 'ep-appgw'
@@ -42,7 +41,6 @@ resource tm 'Microsoft.Network/trafficmanagerprofiles@2022-04-01' = {
   properties: {
     profileStatus: 'Enabled'
     trafficRoutingMethod: 'Priority'
-    // Low TTL so clients pick up a failover quickly.
     dnsConfig: {
       relativeName: 'tm-${project}-${uniqueString(resourceGroup().id)}'
       ttl: 30

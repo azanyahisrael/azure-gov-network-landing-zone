@@ -1,5 +1,3 @@
-// Route-based VPN gateway with point-to-site (your laptop -> hub -> spoke over gateway transit).
-// Site-to-site would add a Local Network Gateway (on-prem IP + prefixes) and a Connection (shared key).
 import { allLogsTo } from '../shared.bicep'
 
 param project string
@@ -16,7 +14,7 @@ resource pip 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
   sku: {
     name: 'Standard'
   }
-  // AZ gateway SKUs need a zone-redundant Standard public IP.
+  // AZ SKUs need a zone-redundant IP
   zones: ['1', '2', '3']
   properties: {
     publicIPAllocationMethod: 'Static'
@@ -52,13 +50,11 @@ resource vgw 'Microsoft.Network/virtualNetworkGateways@2024-05-01' = {
       }
     ]
     vpnClientConfiguration: {
-      // Must not overlap the VNets: clients get an address from this pool.
       vpnClientAddressPool: {
         addressPrefixes: ['172.16.201.0/24']
       }
       vpnClientProtocols: ['OpenVPN', 'IkeV2']
       vpnAuthenticationTypes: ['Certificate']
-      // Only the root's public key is uploaded; clients prove they hold a cert it signed.
       vpnClientRootCertificates: [
         {
           name: 'azlab-p2s-root'

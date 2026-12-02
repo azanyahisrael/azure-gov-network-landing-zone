@@ -1,4 +1,3 @@
-// Peering is not transitive: spoke-to-spoke traffic would need a hub firewall/NVA and UDRs.
 param hubVnetName string
 param spokeVnetName string
 

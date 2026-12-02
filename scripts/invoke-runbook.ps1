@@ -11,7 +11,6 @@ Invoke-Az account set --subscription $Lab.Subscription
 $subId = Invoke-Az account show --query id --output tsv
 $aaUrl = "https://management.azure.com/subscriptions/$subId/resourceGroups/$($Lab.CoreRg)/providers/Microsoft.Automation/automationAccounts/aa-$($Lab.Project)-core-$($Lab.Location)"
 
-# Job name is any new GUID; the body names the runbook and its parameters.
 $jobUrl = "$aaUrl/jobs/$([guid]::NewGuid())?api-version=2023-11-01"
 Invoke-AzRest -Method put -Url $jobUrl -Body @{
     properties = @{

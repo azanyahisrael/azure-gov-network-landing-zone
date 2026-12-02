@@ -1,8 +1,7 @@
 <#
 .SYNOPSIS
-    One-time: lets the cost-guard workflow sign in to Azure with GitHub OIDC, so no Azure secret is stored.
-    Creates an Entra app + service principal, trusts only this repo's main branch, grants Contributor on
-    the lab subscription only, and saves the three IDs as GitHub secrets (needs `gh auth login`). Safe to rerun.
+    Entra app + OIDC trust for the cost-guard workflow (main branch only), Contributor on the lab sub,
+    IDs saved as GitHub secrets. Needs gh auth login.
 .EXAMPLE
     .\scripts\setup-github-oidc.ps1 -Repo azanyahisrael/azure-gov-network-landing-zone
 #>
@@ -19,7 +18,6 @@ if (-not $app) { $app = Invoke-Az ad app create --display-name $name --output js
 $spId = Invoke-Az ad sp list --filter "appId eq '$($app.appId)'" --query '[0].id' --output tsv
 if (-not $spId) { $spId = Invoke-Az ad sp create --id $app.appId --query id --output tsv }
 
-# Scheduled and manual runs both use the default branch, so main is the only subject trusted.
 $credUrl = "https://graph.microsoft.com/v1.0/applications/$($app.id)/federatedIdentityCredentials"
 $existing = Invoke-AzRest -Method get -Url $credUrl | ConvertFrom-Json
 if (-not ($existing.value | Where-Object name -EQ 'github-main')) {
@@ -31,7 +29,6 @@ if (-not ($existing.value | Where-Object name -EQ 'github-main')) {
     } | Out-Null
 }
 
-# Contributor on the lab subscription only: enough to delete groups, gateways and start runbook jobs.
 $scope = "/subscriptions/$subId"
 if (-not (Invoke-Az role assignment list --assignee $spId --scope $scope --role Contributor --query '[0].id' --output tsv)) {
     Invoke-Az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal --role Contributor --scope $scope --output none

@@ -1,5 +1,3 @@
-// Same goal, two methods. Private endpoint: the account gets a private IP in the spoke and public
-// access is off. Service endpoint: the account keeps its public IP, its firewall allows one subnet.
 param project string
 param location string
 param tags object
@@ -11,7 +9,6 @@ var baseProperties = {
   minimumTlsVersion: 'TLS1_2'
   supportsHttpsTrafficOnly: true
   allowBlobPublicAccess: false
-  // Entra ID only: no account keys to leak.
   allowSharedKeyAccess: false
 }
 
@@ -47,7 +44,6 @@ resource stSe 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   })
 }
 
-// Without this zone the blob name still resolves to the public IP and the private endpoint is bypassed.
 resource dnsZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {
   name: 'privatelink.blob.${environment().suffixes.storage}'
   location: 'global'
@@ -87,7 +83,6 @@ resource pe 'Microsoft.Network/privateEndpoints@2024-05-01' = {
   }
 }
 
-// Writes the A record (account name -> private IP) into the zone and keeps it in sync.
 resource peDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
   parent: pe
   name: 'default'

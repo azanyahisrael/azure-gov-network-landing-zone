@@ -1,5 +1,3 @@
-// Interview lab: hub-spoke network, load balancing, private access, monitoring and automation.
-// Core is cheap and always on. VPN, App Gateway and Front Door are opt-in (see README costs).
 targetScope = 'subscription'
 
 @description('Region for every regional resource.')
@@ -40,7 +38,6 @@ resource rgCore 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   tags: tags
 }
 
-// Costly parts get their own resource group so teardown is one `az group delete`.
 resource rgAppGw 'Microsoft.Resources/resourceGroups@2024-03-01' = if (deployAppGateway) {
   name: 'rg-${project}-appgw-${location}'
   location: location
@@ -87,7 +84,7 @@ module vpn 'modules/vpn.bicep' = if (deployVpn) {
   }
 }
 
-// After the gateway: the spoke can only use the hub gateway once it exists.
+// useRemoteGateways fails until the gateway exists
 module peering 'modules/peering.bicep' = {
   scope: rgCore
   name: 'peering'
@@ -166,7 +163,6 @@ module trafficManager 'modules/trafficmanager.bicep' = {
   }
 }
 
-// Activity log (who changed what in the subscription) into the same workspace.
 resource activityLog 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   name: 'diag-activity-to-law'
   properties: {
@@ -178,7 +174,6 @@ resource activityLog 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' 
   }
 }
 
-// Same thresholds as the CloudCTRLS budgets. Owners are notified by role, so no email in code.
 var budgetAlerts = [
   { name: 'actual50', threshold: 50, type: 'Actual' }
   { name: 'actual80', threshold: 80, type: 'Actual' }

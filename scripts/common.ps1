@@ -1,4 +1,3 @@
-# Shared settings and helpers. Every script dot-sources this file.
 $ErrorActionPreference = 'Stop'
 
 $Lab = @{
@@ -7,19 +6,18 @@ $Lab = @{
     Subscription = 'sub-azlab'
     MgName       = 'mg-azlab'
 }
-# Same <type>-<project>-<purpose>-<region> names as infra/main.bicep.
 $Lab.CoreRg = "rg-$($Lab.Project)-core-$($Lab.Location)"
 $Lab.AppGwRg = "rg-$($Lab.Project)-appgw-$($Lab.Location)"
 $Lab.FrontDoorRg = "rg-$($Lab.Project)-frontdoor-$($Lab.Location)"
 
-# az is a native exe: a failure sets $LASTEXITCODE instead of throwing, so check every call.
+# az doesn't throw on failure, check the exit code
 function Invoke-Az {
     $out = & az @args
     if ($LASTEXITCODE -ne 0) { throw "az $($args -join ' ') failed (exit $LASTEXITCODE)" }
     if ($out) { $out -join "`n" }
 }
 
-# Bodies go through a temp file: Windows PowerShell 5.1 strips the quotes from JSON passed inline.
+# PS 5.1 mangles quotes in JSON passed inline, so use a temp file
 function Invoke-AzRest {
     param(
         [Parameter(Mandatory)][string]$Method,

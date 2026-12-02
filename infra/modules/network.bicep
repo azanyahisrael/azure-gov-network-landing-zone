@@ -1,5 +1,3 @@
-// Hub-spoke. Hub: shared edge (VPN gateway, App Gateway). Spoke: workload (web VMs, private endpoints).
-// Peering lives in peering.bicep because it must be updated after the VPN gateway exists.
 import { allLogsTo } from '../shared.bicep'
 
 param project string
@@ -12,8 +10,7 @@ resource nsgWeb 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   location: location
   tags: tags
   properties: {
-    // Standard LB keeps the client IP, so HTTP must be allowed from Internet, not from the LB.
-    // SSH needs no rule: the default AllowVnetInBound covers the hub, peered VNets and P2S clients.
+    // Standard LB keeps the client IP, so allow from Internet
     securityRules: [
       {
         name: 'Allow-HTTP-Inbound'
@@ -42,14 +39,12 @@ resource hub 'Microsoft.Network/virtualNetworks@2024-05-01' = {
     }
     subnets: [
       {
-        // Name is fixed by Azure; /27 is the minimum Microsoft recommends for VPN or ExpressRoute.
         name: 'GatewaySubnet'
         properties: {
           addressPrefix: '10.10.0.0/27'
         }
       }
       {
-        // App Gateway v2 needs a dedicated subnet.
         name: 'snet-appgw'
         properties: {
           addressPrefix: '10.10.1.0/24'
@@ -75,12 +70,9 @@ resource spoke 'Microsoft.Network/virtualNetworks@2024-05-01' = {
           networkSecurityGroup: {
             id: nsgWeb.id
           }
-          // Service endpoint: traffic to Storage leaves with the subnet identity, so the storage
-          // firewall can allow this subnet. The account still has a public IP.
           serviceEndpoints: [
             { service: 'Microsoft.Storage' }
           ]
-          // Private subnet: outbound internet only through an explicit path (the LB outbound rule).
           defaultOutboundAccess: false
         }
       }

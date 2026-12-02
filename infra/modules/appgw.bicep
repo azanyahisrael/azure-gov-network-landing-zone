@@ -1,4 +1,3 @@
-// Regional layer 7 load balancer with WAF, in front of the same two VMs the Standard LB uses.
 import { allLogsTo } from '../shared.bicep'
 
 param project string
@@ -32,7 +31,6 @@ resource waf 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies
   location: location
   tags: tags
   properties: {
-    // Prevention blocks; Detection only logs. Start in Detection in production to tune false positives.
     policySettings: {
       state: 'Enabled'
       mode: 'Prevention'
@@ -46,7 +44,6 @@ resource waf 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies
         }
       ]
     }
-    // Custom rules run before managed rules. Test: curl -H "x-lab-block: 1" <url>  -> 403
     customRules: [
       {
         name: 'BlockLabTestHeader'
@@ -80,7 +77,6 @@ resource agw 'Microsoft.Network/applicationGateways@2024-05-01' = {
       name: 'WAF_v2'
       tier: 'WAF_v2'
     }
-    // Min 0 keeps only the fixed hourly charge when idle.
     autoscaleConfiguration: {
       minCapacity: 0
       maxCapacity: 2
@@ -116,7 +112,6 @@ resource agw 'Microsoft.Network/applicationGateways@2024-05-01' = {
         }
       }
     ]
-    // VMs live in the spoke; App Gateway reaches them over the hub-spoke peering.
     backendAddressPools: [
       {
         name: 'be-web'

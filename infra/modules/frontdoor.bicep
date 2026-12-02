@@ -1,4 +1,3 @@
-// Global layer 7 entry point (anycast edge, TLS at the edge, caching) in front of the regional LB.
 import { allLogsTo } from '../shared.bicep'
 
 param project string
@@ -65,18 +64,15 @@ resource route 'Microsoft.Cdn/profiles/afdEndpoints/routes@2024-02-01' = {
     }
     supportedProtocols: ['Http', 'Https']
     patternsToMatch: ['/*']
-    // HTTPS from client to edge (managed cert on the default domain), plain HTTP edge to origin.
     httpsRedirect: 'Enabled'
     forwardingProtocol: 'HttpOnly'
     linkToDefaultDomain: 'Enabled'
   }
-  // A route needs at least one origin in its group.
   dependsOn: [
     origin
   ]
 }
 
-// Standard tier allows custom rules only; managed rule sets (OWASP/DRS, bot) need Premium.
 resource waf 'Microsoft.Network/FrontDoorWebApplicationFirewallPolicies@2024-02-01' = {
   name: 'waf${project}afd'
   location: 'global'

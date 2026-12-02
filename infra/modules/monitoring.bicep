@@ -1,4 +1,3 @@
-// Log Analytics (every diagnostic setting points here) and Automation (VM start/stop runbook).
 import { allLogsTo } from '../shared.bicep'
 
 param project string
@@ -14,7 +13,6 @@ resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
       name: 'PerGB2018'
     }
     retentionInDays: 30
-    // Hard stop on ingestion so a noisy resource cannot run up the bill.
     workspaceCapping: {
       dailyQuotaGb: 1
     }
@@ -25,7 +23,6 @@ resource automation 'Microsoft.Automation/automationAccounts@2023-11-01' = {
   name: 'aa-${project}-core-${location}'
   location: location
   tags: tags
-  // Managed identity replaces the retired Run As account: no certificate to store or rotate.
   identity: {
     type: 'SystemAssigned'
   }
@@ -37,7 +34,7 @@ resource automation 'Microsoft.Automation/automationAccounts@2023-11-01' = {
   }
 }
 
-// Created empty; deploy.ps1 uploads runbooks/Set-LabVmPowerState.ps1 and publishes it.
+// created empty, deploy.ps1 uploads and publishes the script
 resource runbook 'Microsoft.Automation/automationAccounts/runbooks@2023-11-01' = {
   parent: automation
   name: 'Set-LabVmPowerState'
@@ -51,7 +48,6 @@ resource runbook 'Microsoft.Automation/automationAccounts/runbooks@2023-11-01' =
   }
 }
 
-// Least privilege: start/stop VMs in this resource group only, not the subscription.
 resource vmContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(resourceGroup().id, automation.id, 'Virtual Machine Contributor')
   properties: {
