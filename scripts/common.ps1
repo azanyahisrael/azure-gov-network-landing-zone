@@ -10,12 +10,15 @@ $Lab.CoreRg = "rg-$($Lab.Project)-core-$($Lab.Location)"
 $Lab.AppGwRg = "rg-$($Lab.Project)-appgw-$($Lab.Location)"
 $Lab.FrontDoorRg = "rg-$($Lab.Project)-frontdoor-$($Lab.Location)"
 
-# az doesn't throw on failure, check the exit code
-function Invoke-Az {
-    $out = & az @args
-    if ($LASTEXITCODE -ne 0) { throw "az $($args -join ' ') failed (exit $LASTEXITCODE)" }
+# az and gh don't throw on failure, check the exit code
+function Invoke-Checked {
+    $exe, $rest = $args
+    $out = & $exe @rest
+    if ($LASTEXITCODE -ne 0) { throw "$exe $($rest -join ' ') failed (exit $LASTEXITCODE)" }
     if ($out) { $out -join "`n" }
 }
+function Invoke-Az { Invoke-Checked az @args }
+function Invoke-Gh { Invoke-Checked gh @args }
 
 # PS 5.1 mangles quotes in JSON passed inline, so use a temp file
 function Invoke-AzRest {

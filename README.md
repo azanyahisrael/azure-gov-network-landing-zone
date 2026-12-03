@@ -68,7 +68,7 @@ Notes:
 - The VMs are `Standard_D2als_v6`. New pay-as-you-go subs get 0 B-series quota and the automatic increase was refused (`QuotaNotAvailableForResource`).
 - The SSH key is created on first deploy at `~\.ssh\azlab_ed25519`. A VM's key can't change after creation, so deploy from one machine.
 - scan skips are in `.checkov.yaml`, `.trivyignore` and `PSScriptAnalyzerSettings.psd1`, each with the reason.
-- cost-guard needs `scripts\setup-github-oidc.ps1 -Repo <owner/name>` once. It runs at 23:00 Eastern and can be started from the Actions tab (`all` deletes everything).
+- cost-guard needs `scripts\setup-github-oidc.ps1 -Repo <owner/name>` once. It creates the `cost-guard` environment (main only), and Azure only trusts tokens from jobs in that environment. It runs at 23:00 Eastern and can be started from the Actions tab (`all` deletes everything).
 
 ## Cost (East US)
 

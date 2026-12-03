@@ -21,6 +21,8 @@ jobs:
   guard:
     # scripts use Windows paths
     runs-on: windows-latest
+    # Azure only trusts tokens from this environment, and only main can use it
+    environment: cost-guard
     steps:
       - uses: actions/checkout@v4
 
