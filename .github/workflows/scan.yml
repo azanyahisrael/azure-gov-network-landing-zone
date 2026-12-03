@@ -16,6 +16,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # lint exits 0 on warnings, so count them from the SARIF output
+      - name: Bicep lint
+        run: |
+          fail=0
+          for f in infra/*.bicep infra/modules/*.bicep; do
+            n=$(az bicep lint --file "$f" --diagnostics-format sarif | jq '[.runs[].results[]] | length')
+            if [ "$n" -gt 0 ]; then az bicep lint --file "$f"; fail=1; fi
+          done
+          exit $fail
+
       # Checkov's Bicep parser misses newer syntax and Trivy can't read Bicep, so both scan compiled ARM
       - name: Build ARM templates
         run: |

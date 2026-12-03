@@ -23,7 +23,7 @@ infra/main.bicep      resource groups, budget, activity log, wires the modules t
 infra/modules/        network, peering, compute, storage, vpn, appgw, frontdoor, trafficmanager, monitoring
 scripts/              bootstrap, deploy, teardown, invoke-runbook, setup-github-oidc
 runbooks/             start/stop all VMs in a resource group (managed identity)
-.github/workflows/    cost-guard: nightly cleanup of anything billed by the hour. scan: Checkov, Trivy and PSScriptAnalyzer on every push
+.github/workflows/    cost-guard: nightly cleanup of anything billed by the hour. scan: Bicep lint, Checkov, Trivy and PSScriptAnalyzer on every push
 ```
 
 ```mermaid
