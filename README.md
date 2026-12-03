@@ -23,7 +23,7 @@ infra/main.bicep      resource groups, budget, activity log, wires the modules t
 infra/modules/        network, peering, compute, storage, vpn, appgw, frontdoor, trafficmanager, monitoring
 scripts/              bootstrap, deploy, teardown, invoke-runbook, setup-github-oidc
 runbooks/             start/stop all VMs in a resource group (managed identity)
-.github/workflows/    cost-guard: nightly cleanup of anything billed by the hour. scan: Checkov and Trivy on every push
+.github/workflows/    cost-guard: nightly cleanup of anything billed by the hour. scan: Checkov, Trivy and PSScriptAnalyzer on every push
 ```
 
 ```mermaid
@@ -65,7 +65,7 @@ Notes:
 - Switches aren't remembered. Running deploy without `-Vpn` while the gateway exists turns gateway transit off but the gateway keeps billing.
 - The VMs are `Standard_D2als_v6`. New pay-as-you-go subs get 0 B-series quota and the automatic increase was refused (`QuotaNotAvailableForResource`).
 - The SSH key is created on first deploy at `~\.ssh\azlab_ed25519`. A VM's key can't change after creation, so deploy from one machine.
-- scan skips are in `.checkov.yaml` and `.trivyignore`, each with the reason.
+- scan skips are in `.checkov.yaml`, `.trivyignore` and `PSScriptAnalyzerSettings.psd1`, each with the reason.
 - cost-guard needs `scripts\setup-github-oidc.ps1 -Repo <owner/name>` once. It runs at 23:00 Eastern and can be started from the Actions tab (`all` deletes everything).
 
 ## Cost (East US)

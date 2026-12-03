@@ -28,6 +28,14 @@ jobs:
           checkov -d "$RUNNER_TEMP/arm" --framework arm --compact --quiet
           checkov -d . --framework github_actions secrets --compact --quiet
 
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
+          $issues = Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+          $issues | Format-Table -AutoSize -Wrap
+          if ($issues) { exit 1 }
+
       - name: Trivy
         env:
           GH_TOKEN: ${{ github.token }}
