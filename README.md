@@ -1,5 +1,7 @@
 # azure-gov-network-landing-zone
 
+[![scan](https://github.com/azanyahisrael/azure-gov-network-landing-zone/actions/workflows/scan.yml/badge.svg)](https://github.com/azanyahisrael/azure-gov-network-landing-zone/actions/workflows/scan.yml)
+
 Hub-spoke network on Azure: VNet peering with gateway transit, VPN Gateway (P2S), Standard Load Balancer, App Gateway with WAF, Front Door, Traffic Manager, private and service endpoints, Log Analytics and an Automation runbook. Infra is Bicep, everything around it is PowerShell and the az CLI.
 
 ## Why I built this
